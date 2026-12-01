@@ -39,7 +39,6 @@
       let categories = safeLoad(CATEGORY_KEY, [...DEFAULT_CATEGORIES]);
       let accounts = safeLoad(ACCOUNT_KEY, [...DEFAULT_ACCOUNTS]);
       let editingId = null;
-      let inSettings = false;
       let activeFilter = 'month';
 
       // DOM Elements
@@ -47,7 +46,6 @@
       const totalEl = document.getElementById('totalAmount');
       const totalLabelEl = document.getElementById('totalLabel');
       const form = document.getElementById('expenseForm');
-      const formTitleEl = document.getElementById('formTitle');
       const submitBtn = document.getElementById('submitBtn');
       const cancelEditBtn = document.getElementById('cancelEditBtn');
       const amountInput = document.getElementById('amount');
@@ -62,17 +60,10 @@
       const filterCategorySelect = document.getElementById('filterCategory');
       const filterAccountSelect = document.getElementById('filterAccount');
 
-      const settingsToggleBtn = document.getElementById('settingsToggleBtn');
       const expensesView = document.getElementById('expensesView');
+      const expenseDetailView = document.getElementById('expenseDetailView');
       const settingsView = document.getElementById('settingsView');
       const pageHeader = document.getElementById('pageHeader');
-
-      const GEAR_ICON_SVG = `
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-        </svg>
-      `;
 
       function toLocalDateStr(dateObj) {
         const y = dateObj.getFullYear();
@@ -146,22 +137,78 @@
       filterCategorySelect.addEventListener('change', renderExpenses);
       filterAccountSelect.addEventListener('change', renderExpenses);
 
-      // Gear / Settings Toggle
-      settingsToggleBtn.addEventListener('click', () => {
-        inSettings = !inSettings;
-        expensesView.style.display = inSettings ? 'none' : 'block';
-        settingsView.style.display = inSettings ? 'block' : 'none';
-        pageHeader.textContent = inSettings ? 'Settings' : 'Expenses';
+      const menuToggleBtn = document.getElementById('menuToggleBtn');
+      const menuOverlay = document.getElementById('menuOverlay');
+      const homeBtn = document.getElementById('homeBtn');
 
-        if (inSettings) {
-          settingsToggleBtn.className = 'done-btn';
-          settingsToggleBtn.textContent = 'Done';
-          settingsToggleBtn.setAttribute('aria-label', 'Done');
+      function closeMenu() {
+        menuOverlay.classList.remove('open');
+        menuOverlay.setAttribute('aria-hidden', 'true');
+      }
+
+      function showPage(page) {
+        closeMenu();
+        expensesView.style.display = page === 'expenses' ? 'block' : 'none';
+        expenseDetailView.style.display = page === 'detail' ? 'block' : 'none';
+        settingsView.style.display = page === 'settings' ? 'block' : 'none';
+
+        pageHeader.textContent =
+          page === 'settings' ? 'Settings' :
+          page === 'detail' ? 'Expense' :
+          'Expenses';
+        homeBtn.style.display = page === 'detail' ? 'none' : 'flex';
+
+        document.querySelectorAll('[data-menu]').forEach(item => {
+          item.classList.toggle('active', item.dataset.menu === page);
+        });
+      }
+
+      function openExpenseDetail(expenseId = null) {
+        if (expenseId) {
+          const exp = expenses.find(item => item.id === expenseId);
+          if (!exp) return;
+          editingId = expenseId;
+          document.getElementById('title').value = exp.title;
+          setAmountCents(Math.round(Number(exp.amount) * 100));
+          document.getElementById('date').value = exp.date;
+          if (!categories.includes(exp.category)) {
+            categorySelect.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(exp.category)}">${escapeHtml(exp.category)}</option>`);
+          }
+          if (exp.account && !accounts.includes(exp.account)) {
+            accountSelect.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(exp.account)}">${escapeHtml(exp.account)}</option>`);
+          }
+          categorySelect.value = exp.category;
+          accountSelect.value = exp.account || accounts[0];
+          submitBtn.textContent = 'Update';
+          cancelEditBtn.style.display = 'inline-block';
         } else {
-          settingsToggleBtn.className = 'icon-btn';
-          settingsToggleBtn.innerHTML = GEAR_ICON_SVG;
-          settingsToggleBtn.setAttribute('aria-label', 'Settings');
+          resetFormState();
         }
+        showPage('detail');
+      }
+
+      menuToggleBtn.addEventListener('click', () => {
+        menuOverlay.classList.add('open');
+        menuOverlay.setAttribute('aria-hidden', 'false');
+      });
+
+      homeBtn.addEventListener('click', () => {
+        openExpenseDetail();
+      });
+
+      menuOverlay.addEventListener('click', (e) => {
+        if (e.target === menuOverlay) closeMenu();
+      });
+
+      document.querySelectorAll('[data-menu]').forEach(item => {
+        item.addEventListener('click', () => {
+          const menu = item.dataset.menu;
+          if (menu === 'settings') {
+            showPage('settings');
+          } else {
+            showPage('expenses');
+          }
+        });
       });
 
       function escapeHtml(str) {
@@ -349,36 +396,20 @@
       listEl.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-action]');
         if (!btn) {
-          const openRow = e.target.closest('.expense-row.open');
-          if (openRow) openRow.classList.remove('open');
+          const row = e.target.closest('.expense-row');
+          if (row) {
+            if (row.classList.contains('open')) {
+              row.classList.remove('open');
+            } else {
+              openExpenseDetail(row.dataset.id);
+            }
+          }
           return;
         }
         const { action, id } = btn.dataset;
 
         if (action === 'edit-exp') {
-          const exp = expenses.find(item => item.id === id);
-          if (!exp) return;
-
-          editingId = id;
-          document.getElementById('title').value = exp.title;
-          setAmountCents(Math.round(Number(exp.amount) * 100));
-          document.getElementById('date').value = exp.date;
-
-          if (!categories.includes(exp.category)) {
-            categorySelect.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(exp.category)}">${escapeHtml(exp.category)}</option>`);
-          }
-          if (exp.account && !accounts.includes(exp.account)) {
-            accountSelect.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(exp.account)}">${escapeHtml(exp.account)}</option>`);
-          }
-
-          categorySelect.value = exp.category;
-          accountSelect.value = exp.account || accounts[0];
-
-          formTitleEl.textContent = 'Edit Expense';
-          submitBtn.textContent = 'Update Expense';
-          cancelEditBtn.style.display = 'inline-block';
-
-          document.getElementById('formCard').scrollIntoView({ behavior: 'smooth' });
+          openExpenseDetail(id);
         } else if (action === 'del-exp') {
           const exp = expenses.find(item => item.id === id);
           if (!exp) return;
@@ -453,12 +484,14 @@
         form.reset();
         setAmountCents(0);
         document.getElementById('date').value = toLocalDateStr(new Date());
-        formTitleEl.textContent = 'Add Expense';
-        submitBtn.textContent = 'Add Expense';
+        submitBtn.textContent = 'Expense';
         cancelEditBtn.style.display = 'none';
       }
 
-      cancelEditBtn.addEventListener('click', resetFormState);
+      cancelEditBtn.addEventListener('click', () => {
+        resetFormState();
+        showPage('expenses');
+      });
 
       form.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -488,6 +521,7 @@
 
         saveExpenses();
         resetFormState();
+        showPage('expenses');
       });
 
       // Only register Service Worker on http/https
@@ -499,4 +533,6 @@
       renderDropdowns();
       renderSettings();
       renderExpenses();
+      resetFormState();
+      showPage('detail');
     });

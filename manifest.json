@@ -1,6 +1,6 @@
 {
-  "name": "Expense Tracker",
-  "short_name": "Expenses",
+  "name": "Expense",
+  "short_name": "Expense",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f2f2f7",
