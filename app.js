@@ -45,6 +45,8 @@
       const listEl = document.getElementById('expenseList');
       const totalEl = document.getElementById('totalAmount');
       const totalLabelEl = document.getElementById('totalLabel');
+      const homeTotalEl = document.getElementById('homeTotalAmount');
+      const homeTotalLabelEl = document.getElementById('homeTotalLabel');
       const form = document.getElementById('expenseForm');
       const submitBtn = document.getElementById('submitBtn');
       const cancelEditBtn = document.getElementById('cancelEditBtn');
@@ -364,7 +366,10 @@
       function renderExpenses() {
         const filtered = getFilteredExpenses();
         const total = filtered.reduce((sum, item) => sum + Number(item.amount || 0), 0);
-        totalEl.textContent = total.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+        const formattedTotal = total.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+        totalEl.textContent = formattedTotal;
+        homeTotalEl.textContent = formattedTotal;
+        homeTotalLabelEl.textContent = totalLabelEl.textContent;
 
         if (filtered.length === 0) {
           listEl.innerHTML = `<p style="color:var(--subtext); text-align:center; margin:8px 0;">No expenses found for this period.</p>`;
