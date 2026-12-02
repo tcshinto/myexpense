@@ -167,6 +167,10 @@
         document.querySelectorAll('[data-menu]').forEach(item => {
           item.classList.toggle('active', item.dataset.menu === page);
         });
+
+        if (page === 'detail') {
+          requestAnimationFrame(() => amountInput.focus());
+        }
       }
 
       function openExpenseDetail(expenseId = null) {
