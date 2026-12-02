@@ -66,6 +66,7 @@
       const expenseDetailView = document.getElementById('expenseDetailView');
       const settingsView = document.getElementById('settingsView');
       const pageHeader = document.getElementById('pageHeader');
+      let activePage = 'detail';
 
       function toLocalDateStr(dateObj) {
         const y = dateObj.getFullYear();
@@ -150,6 +151,7 @@
 
       function showPage(page) {
         closeMenu();
+        activePage = page;
         expensesView.style.display = page === 'expenses' ? 'block' : 'none';
         expenseDetailView.style.display = page === 'detail' ? 'block' : 'none';
         settingsView.style.display = page === 'settings' ? 'block' : 'none';
@@ -197,6 +199,42 @@
       homeBtn.addEventListener('click', () => {
         openExpenseDetail();
       });
+
+      let pageSwipeStartX = 0;
+      let pageSwipeStartY = 0;
+      let pageSwipeActive = false;
+
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) {
+          pageSwipeActive = false;
+          return;
+        }
+        if (e.target.closest('input, textarea, select, button, .expense-row, .side-menu')) {
+          pageSwipeActive = false;
+          return;
+        }
+        pageSwipeStartX = e.touches[0].clientX;
+        pageSwipeStartY = e.touches[0].clientY;
+        pageSwipeActive = true;
+      }, { passive: true });
+
+      document.addEventListener('touchend', (e) => {
+        if (!pageSwipeActive) return;
+        pageSwipeActive = false;
+
+        const touch = e.changedTouches[0];
+        if (!touch) return;
+        const deltaX = touch.clientX - pageSwipeStartX;
+        const deltaY = touch.clientY - pageSwipeStartY;
+
+        if (deltaX >= 80 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
+          openExpenseDetail();
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchcancel', () => {
+        pageSwipeActive = false;
+      }, { passive: true });
 
       menuOverlay.addEventListener('click', (e) => {
         if (e.target === menuOverlay) closeMenu();
