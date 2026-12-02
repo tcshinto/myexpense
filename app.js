@@ -7,16 +7,18 @@
         '🍔 Food & Dining',
         '🚗 Transportation',
         '⚡ Utilities',
-        '🛍️ Shopping',
+        '🛍️ Grocery',
         '🏷️ Other'
       ];
 
       const DEFAULT_ACCOUNTS = [
-        '💳 Credit Card',
-        '🏦 Debit Card',
+        '💳 Chase',
+        '🏦 Amex',
+        '💵 Costco',        
+        '📱 Capital One',
+        '📱 Amazon',
+        '🔄 Debit Card',
         '💵 Cash',
-        '📱 Apple Pay',
-        '🔄 Bank Transfer'
       ];
 
       function safeLoad(key, fallback) {
